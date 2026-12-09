@@ -6,6 +6,7 @@ A Zotero plugin (Zotero 8–10) that adds:
 
 - **Check claim status** (clock button in the PDF text-selection popup, next to highlight/underline): Claude searches the web for the current state of the selected claim and leaves an **orange** highlight whose comment summarizes it, with source links.
 - **AI derivation** (∂ button in the same popup): leaves a **purple** highlight whose comment derives the selected claim in LaTeX, rendered by the feature above.
+- **AI read-through** (right-click a paper → *AI Features → AI read-through*): Claude reads the whole paper ahead of time and adds a few highlights where they matter: **blue** for nuances and hidden assumptions, **orange** for claims whose status it checked on the web. The number of notes per paper is capped (default 5) to control cost.
 - **AI Features settings tab** (Zotero → Settings → AI Features): Anthropic API key, model, effort, an editable prompt per AI command, and a developer-only local Claude Code backend for testing.
 
 Zotero's regular note editor already supports math natively (type `$x$` in a note), so this plugin covers the reader annotations that don't.
@@ -65,6 +66,10 @@ Select text in a PDF. The popup shows an **AI** group with two buttons:
 | ∂ AI derivation | Purple highlight. Comment: "∂ " + a short LaTeX derivation. |
 
 The highlight appears immediately with a "Checking…" / "Deriving…" placeholder and fills in when Claude answers (usually a few seconds; claim checks take longer because of web search). Errors show up in the same comment. Every AI annotation is tagged `zoterobse:ai` plus `zoterobse:claim-check` or `zoterobse:derivation`, so you can filter or bulk-delete them by tag.
+
+### AI read-through
+
+Right-click one or more papers in the library → **AI Features → AI read-through**. The PDF opens, Claude reads its text, and a progress popup reports how many notes were added. Claude only annotates what it judges important, up to the cap in Settings → AI Features (default 5). If a quoted passage can't be matched to the PDF text, that note goes into a child note instead of being lost. Scanned PDFs without a text layer are not supported.
 
 ## AI setup
 
