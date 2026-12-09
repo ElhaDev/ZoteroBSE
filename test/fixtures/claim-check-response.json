@@ -1,0 +1,26 @@
+{
+  "id": "msg_fixture_claim",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    { "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": { "query": "transmon single-qubit gate fidelity record 2026" } },
+    {
+      "type": "web_search_tool_result",
+      "tool_use_id": "srvtoolu_1",
+      "content": [
+        { "type": "web_search_result", "title": "Single-qubit gates with errors at the 10^-5 level", "url": "https://arxiv.org/abs/2500.00001", "encrypted_content": "x", "page_age": "2025" }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "Superseded: transmon single-qubit gates now reach $F \\approx 99.99\\%$ (Example Lab, 2025).",
+      "citations": [
+        { "type": "web_search_result_location", "url": "https://arxiv.org/abs/2500.00001", "title": "Single-qubit gates with errors at the 10^-5 level", "encrypted_index": "x", "cited_text": "fidelity of 99.99%" }
+      ]
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 900, "output_tokens": 60 }
+}

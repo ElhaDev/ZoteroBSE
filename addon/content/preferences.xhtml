@@ -1,0 +1,86 @@
+<vbox id="zoterobse-prefs" onload="ZoteroBSE_Prefs.init(window)">
+  <html:style>
+    #zoterobse-prefs .zbse-row { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+    #zoterobse-prefs .zbse-row label { min-width: 9em; }
+    #zoterobse-prefs textarea { width: 100%; min-height: 5em; font-family: inherit; }
+    #zoterobse-prefs .zbse-hint { color: var(--fill-secondary, gray); font-size: 0.9em; }
+    #zoterobse-prefs .zbse-dev { border-left: 3px solid #f19837; padding-left: 8px; }
+  </html:style>
+
+  <groupbox>
+    <label><html:h2>AI Features (ZoteroBSE)</html:h2></label>
+    <html:div class="zbse-row">
+      <html:label for="zbse-backend">Backend</html:label>
+      <html:select id="zbse-backend" data-pref="ai.backend">
+        <html:option value="anthropic">Anthropic API (your API key)</html:option>
+        <html:option value="claude-code">Local Claude Code (developer testing)</html:option>
+      </html:select>
+    </html:div>
+
+    <html:div id="zbse-anthropic">
+      <html:div class="zbse-row">
+        <html:label for="zbse-apikey">API key</html:label>
+        <html:input id="zbse-apikey" type="password" placeholder="sk-ant-…" size="40"/>
+        <html:button id="zbse-apikey-save">Save key</html:button>
+      </html:div>
+      <html:div class="zbse-hint">Stored in Zotero's password manager, not in plain settings. Get a key at console.anthropic.com.</html:div>
+      <html:div class="zbse-row">
+        <html:label for="zbse-model">Model</html:label>
+        <html:select id="zbse-model" data-pref="ai.model">
+          <html:option value="claude-opus-5-5">Claude Opus 5.5 (best)</html:option>
+          <html:option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper)</html:option>
+          <html:option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</html:option>
+          <html:option value="claude-fable-5-2">Claude Fable 5.2 (most capable, priciest)</html:option>
+        </html:select>
+      </html:div>
+      <html:div class="zbse-row">
+        <html:label for="zbse-effort">Effort</html:label>
+        <html:select id="zbse-effort" data-pref="ai.effort">
+          <html:option value="low">Low (fast, cheap)</html:option>
+          <html:option value="medium">Medium</html:option>
+          <html:option value="high">High</html:option>
+        </html:select>
+      </html:div>
+    </html:div>
+
+    <html:div id="zbse-claude-code" class="zbse-dev">
+      <html:div class="zbse-hint">For testing only: runs the `claude` CLI on this computer using your Claude subscription. Leave the path empty to auto-detect.</html:div>
+      <html:div class="zbse-row">
+        <html:label for="zbse-cc-path">Claude Code path</html:label>
+        <html:input id="zbse-cc-path" type="text" size="40" placeholder="auto (e.g. ~/.local/bin/claude)" data-pref="claudeCode.path"/>
+      </html:div>
+      <html:div class="zbse-row">
+        <html:label for="zbse-cc-model">Model</html:label>
+        <html:input id="zbse-cc-model" type="text" size="20" placeholder="CLI default" data-pref="claudeCode.model"/>
+      </html:div>
+    </html:div>
+
+    <html:div class="zbse-row">
+      <html:button id="zbse-test">Test connection</html:button>
+      <html:span id="zbse-test-result"></html:span>
+    </html:div>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2>Read-through</html:h2></label>
+    <html:div class="zbse-row">
+      <html:label for="zbse-maxnotes">Max notes per paper</html:label>
+      <html:input id="zbse-maxnotes" type="number" min="1" max="30" data-pref="readThrough.maxNotes" data-type="int"/>
+    </html:div>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2>Prompts</html:h2></label>
+    <html:div class="zbse-hint">Rewrite a prompt to change length or style. Empty = default.</html:div>
+    <html:h3>Check claim status</html:h3>
+    <html:textarea id="zbse-prompt-claimCheck" data-prompt="claimCheck"/>
+    <html:button data-reset="claimCheck">Reset to default</html:button>
+    <html:h3>AI derivation</html:h3>
+    <html:textarea id="zbse-prompt-derivation" data-prompt="derivation"/>
+    <html:button data-reset="derivation">Reset to default</html:button>
+    <html:h3>AI read-through</html:h3>
+    <html:div class="zbse-hint">{maxNotes} is replaced with the limit above.</html:div>
+    <html:textarea id="zbse-prompt-readThrough" data-prompt="readThrough"/>
+    <html:button data-reset="readThrough">Reset to default</html:button>
+  </groupbox>
+</vbox>
