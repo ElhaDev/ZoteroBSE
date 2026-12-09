@@ -1,4 +1,5 @@
 import { contextMessage, getBackend } from "../ai";
+import { xray } from "../latex/reader-comments";
 import { getPrompt } from "../ai/prompts";
 import {
   COLORS, TAGS, createAnnotation, errorMessage, formatSources, paperTitle, setComment,
@@ -48,7 +49,9 @@ export function registerSelectionPopup(pluginID: string): void {
   Zotero.Reader.registerEventListener(
     "renderTextSelectionPopup",
     (event: any) => {
-      const { reader, doc, params, append } = event;
+      const { reader, params, append } = event;
+      // Unwaive so our click handlers can run (see xray() in reader-comments)
+      const doc: Document = xray(event.doc);
       if (!doc.getElementById(STYLE_ID)) {
         const style = doc.createElement("style");
         style.id = STYLE_ID;
