@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "ZoteroBSE",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "LaTeX in highlight comments and sticky notes, plus AI features (claim status check, derivations, read-through).",
   "homepage_url": "https://github.com/ElhaDev/ZoteroBSE",
   "icons": {

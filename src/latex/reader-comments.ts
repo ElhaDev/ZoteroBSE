@@ -67,8 +67,25 @@ export function updateComments(doc: Document): void {
   }
 }
 
-export function attachToReaderDoc(doc: Document | null | undefined): void {
+/**
+ * Reader events hand us the reader document with Xray vision waived (it comes
+ * from `event.detail.wrappedJSObject`). Callbacks we pass to a waived object
+ * (MutationObserver, setTimeout, addEventListener) are invoked from the
+ * reader's content compartment, which may not call privileged functions, so
+ * they silently never run. Re-enable Xrays before touching the document.
+ */
+export function xray<T>(obj: T): T {
+  try {
+    return Components.utils.unwaiveXrays(obj);
+  } catch {
+    return obj;
+  }
+}
+
+export function attachToReaderDoc(rawDoc: Document | null | undefined): void {
+  const doc = rawDoc ? xray(rawDoc) : rawDoc;
   if (!doc || attached.has(doc) || !doc.documentElement) return;
+  Zotero.debug("[ZoteroBSE] LaTeX: attached to reader document");
 
   if (!doc.getElementById(STYLE_ID)) {
     const style = doc.createElement("style");
@@ -120,6 +137,16 @@ export function detachAll(): void {
 
 export function refreshAll(): void {
   for (const doc of attached.keys()) updateComments(doc);
+}
+
+/** For troubleshooting from Tools → Developer → Run JavaScript. */
+export function status(): object {
+  const docs = Array.from(attached.keys());
+  return {
+    attachedReaders: docs.length,
+    comments: docs.reduce((n, d) => n + d.querySelectorAll(".comment .editor .content").length, 0),
+    previews: docs.reduce((n, d) => n + d.querySelectorAll(`.${PREVIEW_CLASS}`).length, 0),
+  };
 }
 
 function detachFromReaderDoc(doc: Document): void {

@@ -3,9 +3,8 @@ import katex from "katex";
 /**
  * Jupyter/Markdown-style math splitting.
  *  - `$$...$$` is display math (may span lines).
- *  - `$...$` is inline math. Like markdown-it-texmath/pandoc: the opening `$`
- *    must not be followed by whitespace, the closing `$` must not be preceded
- *    by whitespace or followed by a digit (so "$5 and $10" stays text).
+ *  - `$...$` is inline math (spaces inside are fine, as in Jupyter). A closing
+ *    `$` followed by a digit doesn't count, so "$5 and $10" stays text.
  *  - `\$` is a literal dollar sign.
  */
 export type Segment =
@@ -36,20 +35,20 @@ export function splitMath(input: string): Segment[] {
         i = end + 2;
         continue;
       }
-    } else if (ch === "$" && input[i + 1] && !/\s/.test(input[i + 1])) {
+    } else if (ch === "$" && input[i + 1] && input[i + 1] !== "$") {
       let end = -1;
       for (let j = i + 1; j < input.length; j++) {
         const c = input[j];
         if (c === "\\") { j++; continue; }
         if (c === "\n" && input[j + 1] === "\n") break; // no paragraph breaks inside inline math
         if (c === "$") {
-          if (!/\s/.test(input[j - 1]) && !/\d/.test(input[j + 1] ?? "")) end = j;
+          if (input.slice(i + 1, j).trim() && !/\d/.test(input[j + 1] ?? "")) end = j;
           break;
         }
       }
       if (end !== -1) {
         pushText();
-        out.push({ type: "inline", value: input.slice(i + 1, end) });
+        out.push({ type: "inline", value: input.slice(i + 1, end).trim() });
         i = end + 1;
         continue;
       }

@@ -14,7 +14,7 @@ describe("splitMath", () => {
 
   it("leaves currency alone", () => {
     expect(hasMath("costs $5 and $10")).toBe(false);
-    expect(hasMath("between $ 5 and 6 $")).toBe(false);
+    expect(hasMath("prices: $5, $10 and $20")).toBe(false);
   });
 
   it("supports escaped dollars", () => {
@@ -24,6 +24,11 @@ describe("splitMath", () => {
   it("allows multi-line display math", () => {
     const segs = splitMath("$$\na+b\n$$");
     expect(segs).toEqual([{ type: "display", value: "a+b" }]);
+  });
+
+  it("allows spaces inside inline math, like Jupyter", () => {
+    expect(splitMath("$ \\int_0^1 x\\,dx $")).toEqual([{ type: "inline", value: "\\int_0^1 x\\,dx" }]);
+    expect(splitMath("$\\int_{-\\infty}^{\\infty}e^{-x^2} = \\sqrt{\\pi}$")[0].type).toBe("inline");
   });
 
   it("does not match an unclosed dollar", () => {
