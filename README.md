@@ -4,6 +4,8 @@ A Zotero plugin (Zotero 8–10) that adds:
 
 - **LaTeX in annotation comments.** Write `$...$` or `$$...$$` in a highlight comment or a sticky note and press Shift+Enter, like a Jupyter Markdown cell: only the rendered text and math are shown until you click to edit. The comment is stored as plain text, so nothing is lost on other devices.
 
+- **Check claim status** (clock button in the PDF text-selection popup, next to highlight/underline): Claude searches the web for the current state of the selected claim and leaves an **orange** highlight whose comment summarizes it, with source links.
+- **AI derivation** (∂ button in the same popup): leaves a **purple** highlight whose comment derives the selected claim in LaTeX, rendered by the feature above.
 - **AI Features settings tab** (Zotero → Settings → AI Features): Anthropic API key, model, effort, an editable prompt per AI command, and a developer-only local Claude Code backend for testing.
 
 Zotero's regular note editor already supports math natively (type `$x$` in a note), so this plugin covers the reader annotations that don't.
@@ -52,6 +54,17 @@ Works like a Markdown cell in a Jupyter notebook:
 - Click the rendered comment to edit the source again. Comments you aren't editing are always shown rendered.
 - `\$` gives a literal dollar sign. Currency like `$5 and $10` is left alone.
 - To turn rendering off: set `extensions.zoterobse.latex.enabled` to `false` (Settings → Advanced → Config Editor).
+
+## Using the AI buttons
+
+Select text in a PDF. The popup shows an **AI** group with two buttons:
+
+| Button | Result |
+|---|---|
+| ⏱ Check claim status | Orange highlight. Comment: "⏱ current best result, who, year" + sources. Uses web search. |
+| ∂ AI derivation | Purple highlight. Comment: "∂ " + a short LaTeX derivation. |
+
+The highlight appears immediately with a "Checking…" / "Deriving…" placeholder and fills in when Claude answers (usually a few seconds; claim checks take longer because of web search). Errors show up in the same comment. Every AI annotation is tagged `zoterobse:ai` plus `zoterobse:claim-check` or `zoterobse:derivation`, so you can filter or bulk-delete them by tag.
 
 ## AI setup
 
