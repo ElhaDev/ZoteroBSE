@@ -51,3 +51,40 @@ describe("Jupyter-style comment rendering", () => {
     expect(c.querySelector(".zoterobse-math-preview")).toBeNull();
   });
 });
+
+import { commentText } from "../src/latex/reader-comments";
+
+describe("commentText", () => {
+  const el = (html: string) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    return d;
+  };
+
+  it("keeps lines and blank lines from paragraphs", () => {
+    expect(commentText(el("<p>bla bakfa</p><p><br></p><p>afjbkfb</p><p><br></p><p><br></p><p>$e^{-x^2}$</p>")))
+      .toBe("bla bakfa\n\nafjbkfb\n\n\n$e^{-x^2}$");
+  });
+
+  it("keeps <br> line breaks and plain text", () => {
+    expect(commentText(el("first<br>second<br><br>third"))).toBe("first\nsecond\n\nthird");
+    expect(commentText(el("just text"))).toBe("just text");
+  });
+
+  it("handles divs and inline formatting", () => {
+    expect(commentText(el("<div>a <b>bold</b> $x$</div><div>next</div>"))).toBe("a bold $x$\nnext");
+  });
+});
+
+describe("rendered output keeps line breaks", () => {
+  it("renders each line on its own line", () => {
+    const c = document.createElement("div");
+    c.className = "comment";
+    c.innerHTML = '<div class="editor read-only"><div class="content" id="A"><p>bla</p><p><br></p><p>but wait</p><p>$e^{-x^2}$</p></div></div>';
+    document.body.appendChild(c);
+    updateComments(document);
+    const html = c.querySelector(".zoterobse-math-preview")!.innerHTML;
+    expect(html.startsWith("bla<br><br>but wait<br>")).toBe(true);
+    expect(html).toContain("<math");
+  });
+});

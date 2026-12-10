@@ -63,9 +63,36 @@ function render(text: string): string {
   return html;
 }
 
-function commentText(content: Element): string {
-  // innerText keeps line breaks from <br>/<p> in rich-text comments
-  return ((content as HTMLElement).innerText ?? content.textContent ?? "").replace(/\u00a0/g, " ");
+const BLOCK_TAGS = new Set(["P", "DIV", "LI", "PRE", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "H5", "H6"]);
+
+/**
+ * Plain text of a comment editor, keeping its line breaks. We can't use
+ * innerText: while a comment is rendered its editor is hidden, and innerText
+ * of a hidden element drops all line breaks. Each block (<p>, <div>) is one
+ * line and each <br> a line break, as in the reader's comment editor.
+ */
+export function commentText(content: Element): string {
+  let out = "";
+  const walk = (node: Node) => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 3) {
+        out += child.nodeValue ?? "";
+      } else if (child.nodeType === 1) {
+        const tag = (child as Element).tagName.toUpperCase();
+        if (tag === "BR") {
+          out += "\n";
+          continue;
+        }
+        const block = BLOCK_TAGS.has(tag);
+        if (block && out && !out.endsWith("\n")) out += "\n";
+        walk(child);
+        // an empty block (<p><br></p>) is a blank line: its <br> already added the newline
+        if (block && !out.endsWith("\n")) out += "\n";
+      }
+    }
+  };
+  walk(content);
+  return out.replace(/\u00a0/g, " ").replace(/\n$/, "");
 }
 
 export function updateComments(doc: Document): void {
