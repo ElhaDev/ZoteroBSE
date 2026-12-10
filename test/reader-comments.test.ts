@@ -25,12 +25,15 @@ describe("Jupyter-style comment rendering", () => {
     expect(c.querySelector(".zoterobse-render-btn")).toBeNull(); // read-only: no button
   });
 
-  it("shows only the source plus a Render button while editing", () => {
+  it("shows only the source plus a run button while editing", () => {
     const c = comment("Energy $E=mc^2$", false);
     c.setAttribute("data-zoterobse-editing", String(Date.now()));
     updateComments(document);
     expect(c.classList.contains("zoterobse-rendered")).toBe(false);
-    expect(c.querySelector(".zoterobse-render-btn")!.textContent).toBe("Render");
+    const btn = c.querySelector(".zoterobse-render-btn")!;
+    expect(btn.getAttribute("aria-label")).toBe("Render LaTeX");
+    expect(btn.querySelector("svg")).not.toBeNull();
+    expect(c.lastElementChild).toBe(btn); // sits after the editor, positioned bottom-right
   });
 
   it("returns to rendered when the comment becomes read-only again", () => {

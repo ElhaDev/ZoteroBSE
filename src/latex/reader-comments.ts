@@ -7,8 +7,9 @@ import { hasMath, renderMathText } from "./math";
  *
  * Each comment that contains math is either:
  *  - rendered: only the formatted text + math is shown (the default), or
- *  - editing: only the raw source is shown, plus a small "Render" button.
- * Click a rendered comment to edit it; press Shift+Enter or click Render to
+ *  - editing: only the raw source is shown, plus a small ▶ run button
+ *    in the bottom-right corner (like a notebook cell).
+ * Click a rendered comment to edit it; press Shift+Enter or click ▶ to
  * render it again. The stored comment stays plain text.
  *
  * Reader DOM (zotero/reader): `.comment > ... .editor(.read-only) > .content#<annotationID>`
@@ -25,12 +26,17 @@ const CSS = `
 .${PREVIEW_CLASS} .zoterobse-math-display { text-align: center; margin: 4px 0; }
 .${PREVIEW_CLASS} math { font-size: 1.1em; }
 .comment.${RENDERED_CLASS} > .${BUTTON_CLASS} { display: none; }
+/* Notebook-style run button in the bottom-right corner of the comment */
+.comment:has(> .${BUTTON_CLASS}) { position: relative; }
+.comment:has(> .${BUTTON_CLASS}) .editor .content { padding-right: 24px; }
 .${BUTTON_CLASS} {
-  float: right; margin: 2px 0 0 6px; padding: 0 6px; font-size: 11px; line-height: 16px;
-  border: 1px solid rgba(127,127,127,.4); border-radius: 4px; background: transparent; color: inherit;
-  opacity: .75; cursor: pointer;
+  position: absolute; right: 4px; bottom: 4px; z-index: 1;
+  width: 20px; height: 20px; padding: 0; border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(127,127,127,.18); color: inherit; opacity: .7; cursor: pointer;
 }
-.${BUTTON_CLASS}:hover { opacity: 1; }
+.${BUTTON_CLASS}:hover { opacity: 1; background: rgba(127,127,127,.32); }
+.${BUTTON_CLASS} svg { width: 10px; height: 10px; margin-left: 2px; fill: currentColor; }
 `;
 
 const attached = new Map<Document, MutationObserver>();
@@ -96,9 +102,10 @@ export function updateComments(doc: Document): void {
     if (!readOnly && !button) {
       button = doc.createElement("button");
       button.className = BUTTON_CLASS;
-      button.textContent = "Render";
+      button.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0.5v9l8-4.5z"/></svg>';
       button.title = "Render LaTeX (Shift+Enter)";
-      comment.insertBefore(button, comment.firstChild);
+      button.setAttribute("aria-label", "Render LaTeX");
+      comment.appendChild(button);
     } else if (readOnly) {
       button?.remove();
     }

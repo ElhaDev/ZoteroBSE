@@ -46,7 +46,7 @@ Use a separate profile so experiments never touch your real library.
 Works like a Markdown cell in a Jupyter notebook:
 
 - Type `$E = mc^2$` for inline math or `$$\int_0^1 f(x)\,dx$$` for display math in a highlight comment or sticky note.
-- Press **Shift+Enter** (or click **Render**) and the comment shows only the formatted text and math.
+- Press **Shift+Enter** (or click the **▶** button in the comment's bottom-right corner) and the comment shows only the formatted text and math.
 - Click the rendered comment to edit the source again. Comments you aren't editing are always shown rendered.
 - `\$` gives a literal dollar sign. Currency like `$5 and $10` is left alone.
 - To turn rendering off: set `extensions.zoterobse.latex.enabled` to `false` (Settings → Advanced → Config Editor).
