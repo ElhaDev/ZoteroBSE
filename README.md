@@ -2,7 +2,7 @@
 
 A Zotero plugin (Zotero 8–10) that adds:
 
-- **LaTeX in annotation comments.** Write `$...$` or `$$...$$` in a highlight comment or a sticky note, Jupyter-style, and it renders with KaTeX. The comment is stored as plain text, so nothing is lost on other devices.
+- **LaTeX in annotation comments.** Write `$...$` or `$$...$$` in a highlight comment or a sticky note and press Shift+Enter, like a Jupyter Markdown cell: only the rendered text and math are shown until you click to edit. The comment is stored as plain text, so nothing is lost on other devices.
 
 Zotero's regular note editor already supports math natively (type `$x$` in a note), so this plugin covers the reader annotations that don't.
 
@@ -43,10 +43,13 @@ Use a separate profile so experiments never touch your real library.
 
 ## Using LaTeX in comments
 
-- `$E = mc^2$` → inline math. `$$\int_0^1 f(x)\,dx$$` → display math.
+Works like a Markdown cell in a Jupyter notebook:
+
+- Type `$E = mc^2$` for inline math or `$$\int_0^1 f(x)\,dx$$` for display math in a highlight comment or sticky note.
+- Press **Shift+Enter** (or click **Render**) and the comment shows only the formatted text and math.
+- Click the rendered comment to edit the source again. Comments you aren't editing are always shown rendered.
 - `\$` gives a literal dollar sign. Currency like `$5 and $10` is left alone.
-- When the annotation isn't being edited, only the rendered version shows. Click the annotation to edit the source; a live preview shows under it.
-- To always show the source as well: `extensions.zoterobse.latex.hideSourceWhenNotEditing = false` (Settings → Advanced → Config Editor).
+- To turn rendering off: set `extensions.zoterobse.latex.enabled` to `false` (Settings → Advanced → Config Editor).
 
 ## Compatibility
 

@@ -2,29 +2,50 @@ import { getPref } from "../prefs";
 import { hasMath, renderMathText } from "./math";
 
 /**
- * Renders $...$ / $$...$$ in reader annotation comments (highlight/underline
- * comments in the sidebar, and sticky-note popups). The stored comment stays
- * plain text; we only add a rendered preview next to the editor.
+ * Jupyter-style math in reader annotation comments (highlight/underline
+ * comments in the sidebar and annotation popups, and sticky notes).
  *
- * Reader DOM (zotero/reader): `.comment > ... .editor(.read-only) > .content`
+ * Each comment that contains math is either:
+ *  - rendered: only the formatted text + math is shown (the default), or
+ *  - editing: only the raw source is shown, plus a small "Render" button.
+ * Click a rendered comment to edit it; press Shift+Enter or click Render to
+ * render it again. The stored comment stays plain text.
+ *
+ * Reader DOM (zotero/reader): `.comment > ... .editor(.read-only) > .content#<annotationID>`
  */
 const PREVIEW_CLASS = "zoterobse-math-preview";
-const HAS_MATH_CLASS = "zoterobse-has-math";
-const HIDE_CLASS = "zoterobse-hide-source";
+const RENDERED_CLASS = "zoterobse-rendered";
+const BUTTON_CLASS = "zoterobse-render-btn";
 const STYLE_ID = "zoterobse-math-style";
 
 const CSS = `
-.${PREVIEW_CLASS} { padding: 2px 0; overflow-x: auto; overflow-y: hidden; line-height: 1.5; cursor: inherit; }
+.comment.${RENDERED_CLASS} .editor { display: none !important; }
+.comment:not(.${RENDERED_CLASS}) > .${PREVIEW_CLASS} { display: none; }
+.${PREVIEW_CLASS} { overflow-x: auto; overflow-y: hidden; line-height: 1.5; cursor: text; word-wrap: break-word; }
 .${PREVIEW_CLASS} .zoterobse-math-display { text-align: center; margin: 4px 0; }
 .${PREVIEW_CLASS} math { font-size: 1.1em; }
-.comment.${HAS_MATH_CLASS} .editor:not(.read-only) ~ .${PREVIEW_CLASS},
-.comment.${HAS_MATH_CLASS} .${PREVIEW_CLASS} { border-top: 1px dashed rgba(127,127,127,.35); margin-top: 2px; }
-.comment.${HAS_MATH_CLASS}.${HIDE_CLASS} .editor.read-only { display: none; }
-.comment.${HAS_MATH_CLASS}.${HIDE_CLASS}:has(.editor.read-only) .${PREVIEW_CLASS} { border-top: none; margin-top: 0; }
+.comment.${RENDERED_CLASS} > .${BUTTON_CLASS} { display: none; }
+.${BUTTON_CLASS} {
+  float: right; margin: 2px 0 0 6px; padding: 0 6px; font-size: 11px; line-height: 16px;
+  border: 1px solid rgba(127,127,127,.4); border-radius: 4px; background: transparent; color: inherit;
+  opacity: .75; cursor: pointer;
+}
+.${BUTTON_CLASS}:hover { opacity: 1; }
 `;
 
 const attached = new Map<Document, MutationObserver>();
 const cache = new Map<string, string>();
+const cleanups = new Map<Document, () => void>();
+
+// Editing state lives on each .comment element (the sidebar and a popup can show
+// the same annotation at once), as the time editing started.
+const EDITING_ATTR = "data-zoterobse-editing";
+function startEditing(comment: Element): void {
+  comment.setAttribute(EDITING_ATTR, String(Date.now()));
+}
+function stopEditing(comment: Element): void {
+  comment.removeAttribute(EDITING_ATTR);
+}
 
 function render(text: string): string {
   let html = cache.get(text);
@@ -38,33 +59,111 @@ function render(text: string): string {
 
 function commentText(content: Element): string {
   // innerText keeps line breaks from <br>/<p> in rich-text comments
-  return ((content as HTMLElement).innerText ?? content.textContent ?? "").replace(/ /g, " ");
+  return ((content as HTMLElement).innerText ?? content.textContent ?? "").replace(/\u00a0/g, " ");
 }
 
 export function updateComments(doc: Document): void {
   const enabled = getPref<boolean>("latex.enabled") !== false;
-  const hideSource = getPref<boolean>("latex.hideSourceWhenNotEditing") !== false;
   for (const comment of Array.from(doc.querySelectorAll(".comment"))) {
     const content = comment.querySelector(".editor .content");
+    const editor = comment.querySelector(".editor");
     let preview = comment.querySelector(`:scope > .${PREVIEW_CLASS}`) as HTMLElement | null;
+    let button = comment.querySelector(`:scope > .${BUTTON_CLASS}`) as HTMLElement | null;
     const text = content ? commentText(content) : "";
     if (!enabled || !content || !hasMath(text)) {
       preview?.remove();
-      comment.classList.remove(HAS_MATH_CLASS, HIDE_CLASS);
+      button?.remove();
+      comment.classList.remove(RENDERED_CLASS);
       continue;
     }
+    const readOnly = editor?.classList.contains("read-only");
+    // A comment that can't be edited right now (e.g. unselected in the sidebar) is
+    // always rendered. Allow a moment for the reader to make it editable after a click.
+    const since = Number(comment.getAttribute(EDITING_ATTR) || 0);
+    if (readOnly && since && Date.now() - since > 800) stopEditing(comment);
+    const isEditing = comment.hasAttribute(EDITING_ATTR) && !readOnly;
+
     if (!preview) {
       preview = doc.createElement("div");
       preview.className = PREVIEW_CLASS;
+      preview.title = "Click to edit";
       comment.appendChild(preview);
     }
     if (preview.dataset.source !== text) {
       preview.innerHTML = render(text);
       preview.dataset.source = text;
     }
-    comment.classList.add(HAS_MATH_CLASS);
-    comment.classList.toggle(HIDE_CLASS, hideSource);
+    if (!readOnly && !button) {
+      button = doc.createElement("button");
+      button.className = BUTTON_CLASS;
+      button.textContent = "Render";
+      button.title = "Render LaTeX (Shift+Enter)";
+      comment.insertBefore(button, comment.firstChild);
+    } else if (readOnly) {
+      button?.remove();
+    }
+    comment.classList.toggle(RENDERED_CLASS, !isEditing);
   }
+}
+
+function focusEnd(el: HTMLElement): void {
+  el.focus();
+  const sel = el.ownerDocument.getSelection();
+  if (!sel) return;
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+/** Event handlers (delegated on the reader document). */
+function installHandlers(doc: Document): () => void {
+  const win = doc.defaultView!;
+  // Click a rendered comment: switch it to editing and put the cursor in the source.
+  const onClick = (e: Event) => {
+    const target = e.target as Element;
+    const button = target.closest?.(`.${BUTTON_CLASS}`);
+    if (button) {
+      e.preventDefault();
+      e.stopPropagation();
+      const comment = button.closest(".comment")!;
+      stopEditing(comment);
+      (comment.querySelector(".editor .content") as HTMLElement | null)?.blur();
+      updateComments(doc);
+      return;
+    }
+    const preview = target.closest?.(`.${PREVIEW_CLASS}`);
+    if (!preview) return;
+    const comment = preview.closest(".comment")!;
+    startEditing(comment);
+    // Let the reader make the editor editable (it does so on click), then focus it.
+    let tries = 0;
+    const tryFocus = () => {
+      updateComments(doc);
+      const content = comment.querySelector(".editor .content") as HTMLElement | null;
+      if (content?.isContentEditable) focusEnd(content);
+      else if (++tries < 10) win.setTimeout(tryFocus, 50);
+    };
+    win.setTimeout(tryFocus, 0);
+  };
+  // Shift+Enter in a comment with math renders it (like running a notebook cell).
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" || !e.shiftKey) return;
+    const content = (e.target as Element).closest?.(".comment .editor .content") as HTMLElement | null;
+    if (!content || !hasMath(commentText(content))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    stopEditing(content.closest(".comment")!);
+    content.blur();
+    updateComments(doc);
+  };
+  doc.addEventListener("click", onClick, true);
+  doc.addEventListener("keydown", onKeyDown, true);
+  return () => {
+    doc.removeEventListener("click", onClick, true);
+    doc.removeEventListener("keydown", onKeyDown, true);
+  };
 }
 
 /**
@@ -116,9 +215,11 @@ export function attachToReaderDoc(rawDoc: Document | null | undefined): void {
   });
   observer.observe(doc.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
   attached.set(doc, observer);
+  cleanups.set(doc, installHandlers(doc));
   win?.addEventListener("unload", () => {
     observer.disconnect();
     attached.delete(doc);
+    cleanups.delete(doc);
   }, { once: true });
   schedule();
 }
@@ -150,7 +251,11 @@ export function status(): object {
 }
 
 function detachFromReaderDoc(doc: Document): void {
+  cleanups.get(doc)?.();
+  cleanups.delete(doc);
+  for (const el of Array.from(doc.querySelectorAll(`[${EDITING_ATTR}]`))) el.removeAttribute(EDITING_ATTR);
   doc.getElementById(STYLE_ID)?.remove();
   for (const el of Array.from(doc.querySelectorAll(`.${PREVIEW_CLASS}`))) el.remove();
-  for (const el of Array.from(doc.querySelectorAll(`.${HAS_MATH_CLASS}`))) el.classList.remove(HAS_MATH_CLASS, HIDE_CLASS);
+  for (const el of Array.from(doc.querySelectorAll(`.${BUTTON_CLASS}`))) el.remove();
+  for (const el of Array.from(doc.querySelectorAll(`.${RENDERED_CLASS}`))) el.classList.remove(RENDERED_CLASS);
 }
