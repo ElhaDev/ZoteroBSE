@@ -15,7 +15,7 @@ export const DEFAULT_PROMPTS: Record<Command, string> = {
     "Annotate this paper. Pick only what is truly important: subtle nuances, hidden assumptions, " +
     "and claims whose status may have changed (web-search those). At most {maxNotes} items, fewer is fine. " +
     'Return only a JSON array: [{"quote": "exact 5-25 word fragment copied from the paper", ' +
-    '"kind": "nuance" or "claim", "note": "1-2 short sentences, $...$ for math"}].',
+    '"kind": "nuance" or "claim", "note": "1-2 short sentences, $...$ for math; claims end with one source URL"}].',
 };
 
 export function getPrompt(cmd: Command): string {

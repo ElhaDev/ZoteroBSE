@@ -1,6 +1,7 @@
 import { getBackend } from "./ai";
 import { DEFAULT_PROMPTS } from "./ai/prompts";
 import { getApiKey, setApiKey } from "./ai/secrets";
+import { registerItemMenu } from "./features/item-menu";
 import { registerSelectionPopup } from "./features/selection";
 import { registerLatex, unregisterLatex } from "./latex";
 import { status as latexStatus } from "./latex/reader-comments";
@@ -37,6 +38,7 @@ const addon = {
     Zotero.ZoteroBSE = this;
     registerLatex(this.id);
     registerSelectionPopup(this.id);
+    registerItemMenu(this.id);
     await Zotero.PreferencePanes.register({
       pluginID: this.id,
       id: "zoterobse-prefs",
