@@ -1,1 +1,10 @@
 pref("extensions.zoterobse.latex.enabled", true);
+pref("extensions.zoterobse.ai.backend", "anthropic");
+pref("extensions.zoterobse.ai.model", "claude-opus-5-5");
+pref("extensions.zoterobse.ai.effort", "low");
+pref("extensions.zoterobse.claudeCode.path", "");
+pref("extensions.zoterobse.claudeCode.model", "");
+pref("extensions.zoterobse.readThrough.maxNotes", 5);
+pref("extensions.zoterobse.prompt.claimCheck", "");
+pref("extensions.zoterobse.prompt.derivation", "");
+pref("extensions.zoterobse.prompt.readThrough", "");

@@ -4,6 +4,8 @@ A Zotero plugin (Zotero 8–10) that adds:
 
 - **LaTeX in annotation comments.** Write `$...$` or `$$...$$` in a highlight comment or a sticky note and press Shift+Enter, like a Jupyter Markdown cell: only the rendered text and math are shown until you click to edit. The comment is stored as plain text, so nothing is lost on other devices.
 
+- **AI Features settings tab** (Zotero → Settings → AI Features): Anthropic API key, model, effort, an editable prompt per AI command, and a developer-only local Claude Code backend for testing.
+
 Zotero's regular note editor already supports math natively (type `$x$` in a note), so this plugin covers the reader annotations that don't.
 
 ## Build
@@ -50,6 +52,25 @@ Works like a Markdown cell in a Jupyter notebook:
 - Click the rendered comment to edit the source again. Comments you aren't editing are always shown rendered.
 - `\$` gives a literal dollar sign. Currency like `$5 and $10` is left alone.
 - To turn rendering off: set `extensions.zoterobse.latex.enabled` to `false` (Settings → Advanced → Config Editor).
+
+## AI setup
+
+1. Get an API key at [console.anthropic.com](https://console.anthropic.com) (usage is billed per request by Anthropic).
+2. Zotero → Settings → **AI Features** → paste the key → *Save key* → *Test connection*.
+
+The key is stored in Zotero's password manager on your computer. It is never written to the repository or to plain settings.
+
+Defaults: Claude Opus 5.5 at low effort, with terse prompts. Pick Sonnet or Haiku in the same tab to spend less. All prompts are editable there.
+
+### Developer testing without API costs (local Claude Code)
+
+For testing on your own machine with a Claude subscription instead of an API key:
+
+1. Install and log in to [Claude Code](https://claude.com/claude-code) (`claude` in Terminal should work).
+2. Settings → AI Features → Backend → *Local Claude Code (developer testing)*.
+3. Leave the path empty to auto-detect, or paste the output of `which claude`.
+
+The plugin then runs `claude -p` for each request, with file-editing and shell tools disabled. This is meant for development, not for distribution.
 
 ## Compatibility
 
